@@ -1,6 +1,6 @@
 # 草原牧场
 
-一个本地运行的养羊牧场小游戏。后端使用 FastAPI + SQLite，前端是单页 HTML/CSS/JavaScript。
+线上养羊系统，一个本地运行的养羊牧场小游戏。后端使用 FastAPI + SQLite，前端是单页 HTML/CSS/JavaScript。
 
 ## 项目结构
 
@@ -11,7 +11,7 @@ D:\game ai
 │  ├─ database.py          # SQLite 初始化和连接
 │  ├─ models.py            # 请求/响应模型
 │  ├─ sheep_code.py        # 羊码、等级、价格逻辑
-│  └─ ranch.db             # 本地数据库
+│  └─ ranch.db             # 本地数据库，不提交到 GitHub
 └─ frontend
    ├─ index.html           # 游戏前端
    ├─ grass.PNG            # 草地背景
