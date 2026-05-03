@@ -1,0 +1,15 @@
+.venv/
+frontend/node_modules/
+backend/__pycache__/
+*.pyc
+
+# Local runtime data
+backend/ranch.db
+backend/*.log
+
+# Local assistant/config scratch
+.claude/
+
+# OS/editor noise
+.DS_Store
+Thumbs.db

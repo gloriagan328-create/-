@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>草原牧场</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400&display=swap');
+
+:root {
+  --grass-top:    #6aad4a;
+  --grass-mid:    #5a9a3e;
+  --grass-dark:   #3d7028;
+  --grass-edge:   #2e5a1e;
+  --soil:         #8B6340;
+  --soil-dark:    #5c3d1e;
+  --sky-top:      #b8d9f0;
+  --sky-bot:      #daeef8;
+  --gold:         #c8943a;
+  --gold-light:   #e8b84a;
+  --cream:        #f5efe0;
+  --panel-bg:     rgba(20,14,8,0.94);
+  --panel-border: rgba(120,90,40,0.6);
+  --text-dim:     rgba(245,235,210,0.55);
+  --red:          #c04040;
+  --blue:         #4070c0;
+  --pink:         #c06080;
+  --shadow:       rgba(0,0,0,0.5);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+
+body {
+  font-family: 'Noto Sans SC', sans-serif;
+  background: var(--sky-top);
+  color: var(--cream);
+  width: 100vw; height: 100vh;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* LOGIN */
+#login-screen {
+  position: fixed; inset: 0; z-index: 8000;
+  background: linear-gradient(170deg, #a8c8e8 0%, #c8e0f0 40%, #7ab855 40%, #4a8830 70%, #3a6820 100%);
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 20px;
+}
+.login-title {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 3rem; font-weight: 700; color: #fff;
+  text-shadow: 2px 4px 12px rgba(0,0,0,0.4);
+  letter-spacing: 0.12em;
+}
+.login-subtitle { font-size: 0.9rem; color: rgba(255,255,255,0.5); letter-spacing: 0.2em; }
+#login-box {
+  background: rgba(10,8,4,0.82); border: 1.5px solid rgba(160,120,60,0.5);
+  backdrop-filter: blur(12px); padding: 28px 32px; width: 340px;
+  display: flex; flex-direction: column; gap: 14px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+#login-box label { font-size: 12px; color: var(--text-dim); letter-spacing: 0.1em; }
+#login-box input {
+  background: rgba(255,255,255,0.06); border: 1.5px solid rgba(160,120,60,0.4);
+  color: var(--cream); font-family: 'Noto Serif SC', serif;
+  font-size: 1.1rem; padding: 10px 14px; outline: none; width: 100%;
+  transition: border-color 0.2s;
+}
+#login-box input:focus { border-color: var(--gold-light); }
+#login-box input::placeholder { color: rgba(255,255,255,0.2); }
+#login-err { font-size: 11px; color: #e07060; text-align: center; display: none; }
+
+/* GAME */
+#game { display: none; width: 100vw; height: 100vh; position: relative; }
+#game.active { display: block; }
+
+#sky-bg {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bot) 100%);
+  z-index: 0;
+}
+
+.cloud-bg {
+  position: absolute; z-index: 1;
+  background: rgba(255,255,255,0.55); border-radius: 50px;
+  filter: blur(8px); animation: driftCloud linear infinite; pointer-events: none;
+}
+@keyframes driftCloud {
+  from { transform: translateX(-200px); }
+  to   { transform: translateX(calc(100vw + 200px)); }
+}
+
+/* RANCH SCENE */
+#ranch-scene {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -46%); z-index: 10;
+}
+
+#cyl-side {
+  display: none;
+}
+
+#cyl-top {
+  position: relative;
+  background: url('/static/grass.PNG') center/contain no-repeat;
+  box-shadow: none;
+  z-index: 2;
+  overflow: visible;
+}
+
+
+#fence-ring {
+  display: none;
+}
+.fence-post {
+  display: none;
+  height: 14px;
+  width: 5px;
+  background: rgba(180, 130, 70, 0.8);
+  border-radius: 2px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* SHEEP */
+.sheep-on-ranch {
+  position: absolute; z-index: 20; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center;
+  transition: filter 0.15s; transform: translate(-50%, -50%);
+}
+.sheep-on-ranch:hover { filter: brightness(1.18) drop-shadow(0 0 7px rgba(255,220,80,0.7)); }
+.sheep-label {
+  font-size: 9px; color: #fff;
+  text-shadow: 0 1px 3px #000, 0 0 6px #000;
+  white-space: nowrap; margin-top: -2px;
+}
+.sheep-grade-dot {
+  width: 7px; height: 7px; border-radius: 50%; margin-bottom: 1px;
+  box-shadow: 0 0 4px rgba(255,255,255,0.5);
+}
+.mood-icon {
+  position: absolute;
+  top: -18px; left: 50%;
+  transform: translateX(-50%);
+  font-size: 13px;
+  animation: moodFloat 2.2s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 30;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.4));
+}
+@keyframes moodFloat {
+  0%,100% { transform: translateX(-50%) translateY(0px);   opacity: 1; }
+  50%      { transform: translateX(-50%) translateY(-5px); opacity: 0.75; }
+}
+.growth-bar-wrap {
+  position: absolute;
+  top: -32px; left: 50%;
+  transform: translateX(-50%);
+  width: 50px; height: 6px;
+  background: rgba(0,0,0,0.5);
+  border-radius: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 31;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+}
+.growth-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #4ade80, #22c55e);
+  border-radius: 3px;
+  transition: width 0.5s linear;
+}
+.growth-bar-wrap.urgent .growth-bar-fill {
+  background: linear-gradient(90deg, #f97316, #ea580c);
+}
+
+/* WATER TROUGH */
+.water-trough {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 28px;
+  z-index: 5;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 5px rgba(0,0,0,0.4));
+  animation: troughBob 3s ease-in-out infinite;
+}
+@keyframes troughBob {
+  0%,100% { transform: translate(-50%,-50%) rotate(-2deg); }
+  50%      { transform: translate(-50%,-52%) rotate(2deg);  }
+}
+
+/* HUD */
+#hud-coins {
+  position: fixed; top: 18px; right: 22px; z-index: 300;
+  background: rgba(10,8,4,0.78); border: 1.5px solid var(--panel-border);
+  padding: 8px 16px; display: flex; align-items: center; gap: 10px;
+  backdrop-filter: blur(8px); box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+}
+.hud-player { font-size: 11px; color: var(--text-dim); border-right: 1px solid rgba(255,255,255,0.1); padding-right: 10px; }
+.hud-coin-val { font-family: 'Noto Serif SC', serif; font-size: 1.1rem; color: var(--gold-light); }
+.hud-sheep-count { font-size: 11px; color: var(--text-dim); }
+
+/* MENU */
+#menu-wrap { position: fixed; top: 18px; left: 18px; z-index: 300; }
+#menu-toggle {
+  width: 52px; height: 52px; background: rgba(10,8,4,0.85);
+  border: 1.5px solid var(--panel-border); border-radius: 50%;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 1.6rem; box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  transition: transform 0.25s, background 0.2s;
+  backdrop-filter: blur(8px); position: relative; z-index: 2;
+}
+#menu-toggle:hover { background: rgba(40,28,10,0.92); transform: scale(1.06); }
+#menu-toggle.open { transform: rotate(135deg) scale(1.06); }
+#breed-dot {
+  position: absolute; top: 2px; right: 2px;
+  width: 11px; height: 11px; background: #e04040;
+  border-radius: 50%; border: 2px solid #0a0804; display: none;
+}
+#breed-dot.show { display: block; }
+
+.menu-item {
+  width: 46px; height: 46px;
+  background: rgba(10,8,4,0.88); border: 1.5px solid var(--panel-border);
+  border-radius: 10px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  cursor: pointer; font-size: 1.3rem; gap: 1px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.5); backdrop-filter: blur(6px);
+  transition: background 0.15s, border-color 0.15s;
+}
+.menu-item span { font-size: 9px; color: var(--text-dim); line-height: 1; }
+.menu-item:hover { background: rgba(60,40,10,0.95); border-color: var(--gold); }
+.menu-item:hover span { color: var(--gold-light); }
+
+#menu-list {
+  display: none; flex-direction: column; gap: 8px;
+  position: absolute; top: 60px; left: 18px;
+  z-index: 310;
+}
+#menu-wrap.open #menu-list { display: flex; }
+
+/* PANELS */
+#overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+  z-index: 490; display: none; backdrop-filter: blur(2px);
+}
+#overlay.show { display: block; }
+
+.panel {
+  position: fixed; z-index: 500; top: 50%; left: 50%;
+  background: var(--panel-bg); border: 1.5px solid var(--panel-border);
+  color: var(--cream); min-width: 300px; max-width: 88vw;
+  max-height: 76vh; overflow-y: auto; display: none;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.06);
+  animation: panelIn 0.18s ease-out forwards; backdrop-filter: blur(16px);
+}
+.panel.open { display: block; }
+@keyframes panelIn {
+  from { opacity:0; transform:translate(-50%,-48%) scale(0.93); }
+  to   { opacity:1; transform:translate(-50%,-50%) scale(1); }
+}
+.panel-head {
+  padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,0.07);
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 1; background: rgba(30,20,8,0.8);
+}
+.panel-title { font-family: 'Noto Serif SC',serif; font-size: 15px; color: var(--gold-light); letter-spacing: 0.08em; }
+.px-close { background:none;border:none;color:rgba(255,255,255,0.35);font-size:18px;cursor:pointer;padding:2px 6px;transition:color 0.15s; }
+.px-close:hover { color:#fff; }
+.panel-body { padding: 18px; }
+
+.rank-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; margin-bottom: 8px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 8px;
+}
+.rank-row.top3 { border-color: var(--gold); background: rgba(200,148,58,0.1); }
+.rank-row.mine { border-color: #4ade80; background: rgba(74,222,128,0.1); }
+.rank-num { font-size: 24px; width: 32px; text-align: center; }
+.rank-num.gold { color: #ffd700; }
+.rank-num.silver { color: #c0c0c0; }
+.rank-num.bronze { color: #cd7f32; }
+.rank-name { flex: 1; font-family: 'Noto Serif SC', serif; color: var(--gold-light); }
+.rank-sheep { font-size: 12px; color: #7aba50; }
+.rank-coins { font-size: 11px; color: var(--text-dim); }
+
+.card {
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+  padding: 13px 14px; margin-bottom: 10px;
+  display: flex; align-items: center; gap: 13px;
+  cursor: pointer; transition: border-color 0.15s, background 0.15s;
+}
+.card:hover { border-color: var(--gold); background: rgba(200,148,58,0.08); }
+.card-icon { font-size: 28px; flex-shrink: 0; }
+.card-info { flex: 1; }
+.card-name { font-family: 'Noto Serif SC',serif; font-size: 14px; color: var(--gold-light); }
+.card-code { font-family: monospace; font-size: 10px; color: #7aba50; margin: 2px 0; }
+.card-desc { font-size: 11px; color: var(--text-dim); }
+.card-right { text-align: right; flex-shrink: 0; }
+.card-price { font-size: 14px; color: var(--gold-light); }
+
+.irow { display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:13px; }
+.irow:last-child { border-bottom:none; }
+.irow-label { color: var(--text-dim); }
+
+.breed-grid { display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px; }
+.breed-slot {
+  border: 1.5px dashed rgba(255,255,255,0.15); padding: 16px 12px; text-align: center;
+  cursor: pointer; min-height: 90px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  transition: border-color 0.15s, background 0.15s;
+}
+.breed-slot:hover { border-color: var(--gold); background: rgba(200,148,58,0.06); }
+.breed-slot.filled { border-style:solid; border-color:rgba(100,160,60,0.5); cursor:default; }
+
+.prog-wrap { background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.1);height:8px;margin:6px 0;position:relative; }
+.prog-fill { height:100%;background:linear-gradient(90deg,#5a9a30,#a0d840);transition:width 0.8s linear; }
+
+.btn { display:inline-block;padding:9px 20px;border:1.5px solid;background:none;cursor:pointer;font-family:'Noto Serif SC',serif;font-size:13px;transition:background 0.15s,color 0.15s;margin:3px;letter-spacing:0.05em; }
+.btn-gold { border-color:var(--gold);color:var(--gold-light); }
+.btn-gold:hover { background:var(--gold);color:#000; }
+.btn-red  { border-color:var(--red);color:#e07060; }
+.btn-red:hover  { background:var(--red);color:#fff; }
+.btn-full { width:100%;display:block;text-align:center; }
+.btn:disabled { opacity:0.3;cursor:not-allowed; }
+
+.sel-item { padding:10px 13px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);cursor:pointer;display:flex;align-items:center;gap:10px;margin-bottom:4px;font-size:13px;transition:background 0.1s; }
+.sel-item:hover { background:rgba(100,160,60,0.18); }
+
+.dimtext { font-size:11px;color:var(--text-dim);margin-bottom:12px;letter-spacing:0.04em; }
+.empty { text-align:center;color:var(--text-dim);padding:30px 0;font-size:13px;line-height:2.2; }
+
+#toast {
+  position:fixed;bottom:32px;left:50%;transform:translateX(-50%);
+  background:rgba(10,8,4,0.95);border:1.5px solid var(--gold);
+  color:var(--gold-light);padding:11px 26px;font-size:13px;z-index:9999;
+  opacity:0;pointer-events:none;transition:opacity 0.25s;white-space:nowrap;
+  max-width:88vw;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,0.6);
+}
+#toast.show { opacity:1; }
+
+.cfp { position:fixed;width:7px;height:7px;z-index:9999;pointer-events:none;animation:cffall 1.5s ease-in forwards; }
+@keyframes cffall { 0%{transform:translateY(0) rotate(0);opacity:1;} 100%{transform:translateY(240px) rotate(600deg);opacity:0;} }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-title">🌾 草原牧场</div>
+  <div class="login-subtitle">SHEEP RANCH</div>
+  <div id="login-box">
+    <div id="auth-tabs" style="display:flex;gap:8px;margin-bottom:14px;">
+      <button class="btn btn-gold" id="tab-login" onclick="switchAuthTab('login')" style="flex:1;">登录</button>
+      <button class="btn" id="tab-register" onclick="switchAuthTab('register')" style="flex:1;border-color:rgba(160,120,60,0.4);color:rgba(245,235,210,0.5);">注册</button>
+    </div>
+    <div id="login-fields">
+      <label>牧场主名字</label>
+      <input id="name-input" type="text" placeholder="输入你的名字..." maxlength="16">
+    </div>
+    <div id="reg-fields" style="display:none;">
+      <label>牧场主名字</label>
+      <input id="reg-name-input" type="text" placeholder="2-16 字符" maxlength="16">
+    </div>
+    <label style="margin-top:8px">密码</label>
+    <input id="password-input" type="password" placeholder="输入密码..." maxlength="32">
+    <button class="btn btn-gold btn-full" id="auth-submit-btn" onclick="doAuth()">登录</button>
+    <div id="login-err"></div>
+  </div>
+  <div style="font-size:11px;color:rgba(255,255,255,0.3);letter-spacing:0.1em">首次注册自动获得 100 金币</div>
+</div>
+
+<!-- GAME -->
+<div id="game">
+  <div id="sky-bg"></div>
+  <div class="cloud-bg" style="width:180px;height:50px;top:8%;animation-duration:35s;animation-delay:0s;"></div>
+  <div class="cloud-bg" style="width:120px;height:34px;top:14%;animation-duration:26s;animation-delay:-9s;"></div>
+  <div class="cloud-bg" style="width:220px;height:60px;top:5%;animation-duration:42s;animation-delay:-18s;"></div>
+
+  <div id="ranch-scene">
+    <div id="cyl-top">
+      <div id="fence-ring"></div>
+    </div>
+    <div id="cyl-side"></div>
+  </div>
+
+  <div id="hud-coins">
+    <div class="hud-player" id="hud-player-name">—</div>
+    <div class="hud-coin-val" id="hud-coin-val">🪙 0</div>
+    <div class="hud-sheep-count" id="hud-sheep-count">🐑 0/10</div>
+  </div>
+
+  <div id="menu-wrap">
+    <div id="menu-toggle" onclick="toggleMenu()">🌿<span id="breed-dot"></span></div>
+    <div id="menu-list">
+      <div class="menu-item mi-shop"   onclick="openShop()">🛒<span>商店</span></div>
+      <div class="menu-item mi-breed"  onclick="openBreed()">💕<span>繁殖</span></div>
+      <div class="menu-item mi-market" onclick="openGlobalMarket()">🏪<span>市场</span></div>
+      <div class="menu-item mi-mylist" onclick="openMyListings()">📋<span>挂牌</span></div>
+      <div class="menu-item mi-stud"   onclick="openStudMarket()">🐴<span>种公</span></div>
+      <div class="menu-item mi-ranch"  onclick="openRanch()">🏡<span>牧场</span></div>
+      <div class="menu-item mi-rank"   onclick="openLeaderboard()">🏆<span>排行</span></div>
+    </div>
+  </div>
+</div>
+
+<div id="overlay" onclick="closeAllPanels()"></div>
+<div id="toast"></div>
+
+<!-- PANELS -->
+<div class="panel" id="p-shop"><div class="panel-head"><span class="panel-title">🛒 牲口商店</span><button class="px-close" onclick="closeAllPanels()">✕</button></div><div class="panel-body" id="shop-body"></div></div>
+<div class="panel" id="p-breed"><div class="panel-head"><span class="panel-title">💕 繁殖小屋</span><button class="px-close" onclick="closeAllPanels()">✕</button></div><div class="panel-body" id="breed-body"></div></div>
+<div class="panel" id="p-market"><div class="panel-head"><span class="panel-title">🏪 交易市场</span><button class="px-close" onclick="closeAllPanels()">✕</button></div><div class="panel-body" id="market-body"></div></div>
+<div class="panel" id="p-mylist"><div class="panel-head"><span class="panel-title">📋 我的挂牌</span><button class="px-close" onclick="closeAllPanels()">✕</button></div><div class="panel-body" id="mylist-body"></div></div>
+<div class="panel" id="p-stud"><div class="panel-head"><span class="panel-title">🐴 种公市场</span><button class="px-close" onclick="closeAllPanels()">✕</button></div><div class="panel-body" id="stud-body"></div></div>
+
+<div class="panel" id="p-rank"><div class="panel-head"><span class="panel-title">🏆 牧场排行</span><button class="px-close" onclick="closeAllPanels()">✕</button></div><div class="panel-body" id="rank-body"></div></div>
+<div class="panel" id="p-ranch"><div class="panel-head"><span class="panel-title">🏡 我的牧场</span><button class="px-close" onclick="closeAllPanels()">✕</button></div><div class="panel-body" id="ranch-body"></div></div>
+<div class="panel" id="p-sheep"><div class="panel-head"><span class="panel-title" id="sheep-panel-title">🐑 羊档案</span><button class="px-close" onclick="closeAllPanels()">✕</button></div><div class="panel-body" id="sheep-body"></div></div>
+<div class="panel" id="p-sel"><div class="panel-head"><span class="panel-title" id="sel-title">选择羊</span><button class="px-close" onclick="closePanel('p-sel')">✕</button></div><div class="panel-body" id="sel-body"></div></div>
+<div class="panel" id="p-list-sheep"><div class="panel-head"><span class="panel-title">📋 选择要挂牌的羊</span><button class="px-close" onclick="closePanel('p-list-sheep')">✕</button></div><div class="panel-body" id="list-sheep-body"></div></div>
+
+<script>
+const SPRITE_SHEET = '/static/unnamed.png';
+const IMG_W = 4096;
+const IMG_H = 2236;
+const SPRITE_XS = [0, 256, 512, 768, 1024, 1280, 1536, 1792, 2048, 2304, 2560, 2816, 3072, 3328, 3584, 3840];
+const SPRITE_WS = [256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256];
+const SPRITE_YS = [0, 186, 372, 558, 744, 930, 1116, 1302, 1488, 1674, 1860, 2046];
+const SPRITE_HS = [186, 186, 186, 186, 186, 186, 186, 186, 186, 186, 186, 190];
+const SPRITE_COLS = 16;
+const SPRITE_ROWS = 12;
+const SPRITE_TOTAL = 192;
+
+function getSpritePos(idx) {
+  const col = idx % SPRITE_COLS;
+  const row = Math.floor(idx / SPRITE_COLS);
+  return { x: SPRITE_XS[col], y: SPRITE_YS[row], w: SPRITE_WS[col], h: SPRITE_HS[row] };
+}
+
+function randomSpriteIdx() {
+  return Math.floor(Math.random() * SPRITE_TOTAL);
+}
+
+function makeSheepSprite(idx) {
+  const safeIdx = (idx == null || isNaN(idx)) ? 0 : Math.max(0, Math.min(idx, SPRITE_TOTAL - 1));
+  const pos = getSpritePos(safeIdx);
+  // 内容实际在 y=13~185（172px），at 0.33x: 4.3px~61px，底部几乎紧贴容器
+  // 用 clip-path 完全掌控裁切边界，精确到整数像素，避免 overflow:hidden 的亚像素泄漏
+  const scale = 0.33;
+  const sw = Math.round(pos.w * scale);   // 容器宽 84px
+  const sh = Math.round(pos.h * scale);   // 容器高 61px
+  const bgX = Math.round(pos.x * scale);
+  const bgY = Math.round(pos.y * scale);  // bg 从帧顶部 y 开始
+  // clip-path: 显示容器内的 (0,0) 到 (sw,sh) 区域，对应 source (bgX,bgY) 到 (bgX+sw, bgY+sh)
+  // 上移 bgY: 帧顶部有 13px 空白，上移 4px 让羊身尽快出现（4.3px → 0.3px 空白）
+  const bgYAdjusted = bgY + 4;
+  const clip = `inset(${4}px 0 0 0 round 0px)`;
+  const div = document.createElement('div');
+  div.style.cssText = `
+    position:absolute;top:0;left:0;
+    width:${sw}px;height:${sh}px;
+    background-image: url('${SPRITE_SHEET}');
+    background-position: -${bgX}px -${bgYAdjusted}px;
+    background-size: ${Math.round(IMG_W * scale)}px ${Math.round(IMG_H * scale)}px;
+    background-repeat: no-repeat;
+    image-rendering: pixelated;
+    clip-path: ${clip};
+    display: block;
+  `;
+  return div;
+}
+const API = (location.protocol === 'file:') ? 'http://127.0.0.1:8001' : `${location.protocol}//${location.host}`;
+const MAX_SHEEP = 10;
+const BREED_DEMO_SECS = 30;
+
+const BREEDS = {
+  white:{ name:'白绵羊', icon:'🐑', basePrice:80,  sellBase:120 },
+  black:{ name:'黑山羊', icon:'🐐', basePrice:150, sellBase:220 }
+};
+const GRADE_MULT  = { A1:2.0, A2:1.6, B1:1.2, B2:1.0, C1:0.7 };
+const GRADE_COLOR = { A1:'#f5c842', A2:'#e0a030', B1:'#90cc40', B2:'#60aa60', C1:'#888' };
+const MOOD_ICONS  = { happy:'❤️', thirsty:'💧', hungry:'🌿', tired:'💤', sleeping:'💤', thinking:'💭' };
+const DECOR_PRICES = { water_trough:60 };
+const WATER_TROUGHS = []; // 存储已渲染的饮水槽 DOM 引用
+
+let G = {
+  player:null, coins:0, sheep:[],
+  shopStock:[],
+  breedSlot:{ male:null, female:null },
+  breedFinishAt:null,
+  _breedCountdown:null,
+  decorations:[],
+};
+
+let RW=0, RH=0;
+const sheepPos = {};
+
+// ── SIZING ──────────────────────────────
+function getRanchDimensions(){
+  const vw=window.innerWidth, vh=window.innerHeight;
+  const ellipseW=Math.min(vw*0.90,vh*1.3);
+  const ellipseH=ellipseW*0.52;
+  return{ellipseW,ellipseH,RW:ellipseW/2,RH:ellipseH/2};
+}
+
+function sizeRanch() {
+  const{ellipseW,ellipseH,RW:rw,RH:rh}=getRanchDimensions();
+  const sideH=ellipseH*0.28;
+
+  document.getElementById('cyl-top').style.cssText  = `width:${ellipseW}px;height:${ellipseH}px;`;
+  document.getElementById('cyl-side').style.cssText = `width:${ellipseW}px;height:${sideH}px;top:${ellipseH-sideH*0.18}px;position:absolute;left:50%;transform:translateX(-50%);border-radius:0 0 50% 50%/0 0 100% 100%;background:linear-gradient(180deg,#8B6340 0%,#5c3d1e 60%,#2a1a08 100%);box-shadow:inset -20px 0 40px rgba(0,0,0,0.35),inset 20px 0 20px rgba(255,255,255,0.06),0 20px 60px rgba(0,0,0,0.5);`;
+  document.getElementById('ranch-scene').style.cssText = `width:${ellipseW}px;height:${ellipseH+sideH}px;position:absolute;left:50%;top:50%;transform:translate(-50%,-46%);z-index:10;`;
+
+  RW=rw;RH=rh;
+
+  const fr=0.88;
+  const fence=document.getElementById('fence-ring');
+  fence.style.cssText=`position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;width:${ellipseW*fr}px;height:${ellipseH*fr}px;left:${ellipseW*(1-fr)/2}px;top:${ellipseH*(1-fr)/2}px;border:3px solid rgba(180,130,70,0.7);box-shadow:0 0 0 1px rgba(255,255,255,0.1),inset 0 0 0 1px rgba(0,0,0,0.3);pointer-events:none;z-index:3;`;
+
+  document.querySelectorAll('.fence-post').forEach(e=>e.remove());
+  for(let i=0;i<16;i++){
+    const a=(i/16)*Math.PI*2;
+    const post=document.createElement('div');
+    post.className='fence-post';
+    post.style.left=(RW+Math.cos(a)*RW*fr*0.99)+'px';
+    post.style.top =(RH+Math.sin(a)*RH*fr*0.99)+'px';
+    document.getElementById('cyl-top').appendChild(post);
+  }
+}
+window.addEventListener('resize',()=>{sizeRanch();renderSheepOnRanch();});
+
+// ── API ──────────────────────────────────
+const TOKEN_KEY = 'ranch_token';
+
+async function api(method,path,body){
+  const opts={method,headers:{'Content-Type':'application/json'}};
+  const token=localStorage.getItem(TOKEN_KEY);
+  if(token) opts.headers['Authorization']='Bearer '+token;
+  if(body) opts.body=JSON.stringify(body);
+  const r=await fetch(API+path,opts);
+  const data=await r.json();
+  if(!r.ok) throw new Error(data.detail||'请求失败');
+  return data;
+}
+
+// ── AUTH ─────────────────────────────────
+let authMode='login';
+
+function switchAuthTab(mode){
+  authMode=mode;
+  document.getElementById('tab-login').className=mode==='login'?'btn btn-gold':'btn';
+  document.getElementById('tab-login').style.borderColor=mode==='login'?'var(--gold)':'rgba(160,120,60,0.4)';
+  document.getElementById('tab-login').style.color=mode==='login'?'var(--gold-light)':'rgba(245,235,210,0.5)';
+  document.getElementById('tab-register').className=mode==='register'?'btn btn-gold':'btn';
+  document.getElementById('tab-register').style.borderColor=mode==='register'?'var(--gold)':'rgba(160,120,60,0.4)';
+  document.getElementById('tab-register').style.color=mode==='register'?'var(--gold-light)':'rgba(245,235,210,0.5)';
+  document.getElementById('login-fields').style.display=mode==='login'?'block':'none';
+  document.getElementById('reg-fields').style.display=mode==='register'?'block':'none';
+  document.getElementById('auth-submit-btn').textContent=mode==='login'?'登录':'注册';
+  showLoginErr('');
+}
+
+document.getElementById('name-input').addEventListener('keydown',e=>{if(e.key==='Enter')doAuth();});
+document.getElementById('password-input').addEventListener('keydown',e=>{if(e.key==='Enter')doAuth();});
+
+async function doAuth(){
+  const name=authMode==='login'
+    ?document.getElementById('name-input').value.trim()
+    :document.getElementById('reg-name-input').value.trim();
+  const password=document.getElementById('password-input').value;
+  if(!name){showLoginErr('请输入名字！');return;}
+  if(!password){showLoginErr('请输入密码！');return;}
+  showLoginErr('');
+  try{
+    let data;
+    if(authMode==='login'){
+      data=await api('POST','/auth/login',{name,password});
+    } else {
+      data=await api('POST','/auth/register',{name,password});
+    }
+    localStorage.setItem(TOKEN_KEY,data.token);
+    G.player=data.player_name;G.coins=data.coins;
+    G.sheep=[];G.spriteMap={};
+    startGame();
+  }catch(e){showLoginErr(e.message);}
+}
+
+function tryAutoLogin(){
+  const token=localStorage.getItem(TOKEN_KEY);
+  if(!token) return false;
+  api('GET','/me').then(data=>{
+    G.player=data.name;G.coins=data.coins;G.sheep=[];G.spriteMap={};
+    startGame();
+  }).catch(()=>{localStorage.removeItem(TOKEN_KEY);});
+  return true;
+}
+
+function showLoginErr(msg){
+  const el=document.getElementById('login-err');
+  el.textContent=msg;el.style.display=msg?'block':'none';
+}
+
+// ── LOGIN INIT ────────────────────────────
+switchAuthTab('login');
+tryAutoLogin();
+
+// ── START ────────────────────────────────
+function startGame(){
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('game').classList.add('active');
+  sizeRanch();
+  syncData().then(()=>{
+    refreshShopStock();
+  });
+  updateHUD();
+  startMoodLoop();
+  startGrowthLoop();
+  setInterval(moveSheep,140);
+  const msg=G.player ? `🌾 欢迎回来，${G.player}！` : '🌾 欢迎来到草原牧场！';
+  setTimeout(()=>toast(msg+' 点击左上角 🌿 开始'),700);
+}
+
+async function loadDecorations(){
+  if(!G.player) return;
+  try{
+    const decs = await api('GET',`/decorations/${G.player}`);
+    G.decorations = decs || [];
+  }catch(e){
+    G.decorations = [];
+  }
+}
+
+async function syncData(){
+  try{
+    const data=await api('GET',`/sheep/${G.player}`);
+    G.coins=data.coins;
+    G.sheep=data.sheep.map(s=>{
+      // 优先用 spriteMap（新生小羊），其次用服务器返回的 sprite_idx，最后 fallback
+      let idx = G.spriteMap?.[s.code];
+      if (idx == null || isNaN(idx)) {
+        idx = (s.sprite_idx != null && !isNaN(s.sprite_idx))
+          ? Number(s.sprite_idx)
+          : (s.breed === 'black' ? 6 : 4); // 旧羊兜底
+      }
+      return { ...s, sprite_idx: idx };
+    });
+    // 同步繁殖时间
+    if(data.breed_finish_at) G.breedFinishAt = data.breed_finish_at;
+    // 同步装饰
+    try{
+      const decs = await api('GET',`/decorations/${G.player}`);
+      G.decorations = decs || [];
+    }catch(e){ G.decorations = []; }
+    updateHUD();renderSheepOnRanch();checkBreedDone();
+  }catch(e){
+    toast('⚠️ 数据同步失败，请检查网络');
+  }
+}
+
+// ── HUD ──────────────────────────────────
+function updateHUD(){
+  document.getElementById('hud-player-name').textContent='👤 '+G.player;
+  document.getElementById('hud-coin-val').textContent='🪙 '+G.coins;
+  document.getElementById('hud-sheep-count').textContent=`🐑 ${G.sheep.length}/${MAX_SHEEP}`;
+  checkBreedDone();
+}
+
+// ── MENU ─────────────────────────────────
+let menuOpen=false;
+function toggleMenu(){
+  menuOpen=!menuOpen;
+  document.getElementById('menu-wrap').classList.toggle('open',menuOpen);
+  document.getElementById('menu-toggle').classList.toggle('open',menuOpen);
+}
+function closeMenu(){
+  menuOpen=false;
+  document.getElementById('menu-wrap').classList.remove('open');
+  document.getElementById('menu-toggle').classList.remove('open');
+}
+
+// ── DRAW SHEEP (Canvas) ───────────────────
+function drawSheep(canvas,breed,gender,isLamb,isPregnant){
+  const s=isLamb?0.72:1;
+  canvas.width=44*s; canvas.height=36*s;
+  const ctx=canvas.getContext('2d');
+  ctx.scale(s,s);
+  const bc=breed==='black'?'#4a4a4a':'#ede8d8';
+  const fc=breed==='black'?'#383838':'#c8905a';
+  const lc=breed==='black'?'#383838':'#b07840';
+  const hc='#a08040';
+
+  // shadow
+  ctx.beginPath();ctx.ellipse(18,33,14,4,0,0,Math.PI*2);
+  ctx.fillStyle='rgba(0,0,0,0.2)';ctx.fill();
+
+  // legs
+  [[10,24],[16,24],[22,24],[28,24]].forEach(([x,y])=>{
+    ctx.fillStyle=lc;ctx.fillRect(x,y,4,9);
+  });
+
+  // body
+  ctx.beginPath();ctx.ellipse(18,20,isPregnant?16:13,10,0,0,Math.PI*2);
+  ctx.fillStyle=bc;ctx.fill();
+  // wool bumps
+  ctx.globalAlpha=0.15;
+  for(let i=0;i<7;i++){ctx.beginPath();ctx.arc(7+i*3.5,17+(i%2)*3,3,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();}
+  ctx.globalAlpha=1;
+
+  // head
+  ctx.beginPath();ctx.ellipse(30,15,7,6,0.2,0,Math.PI*2);
+  ctx.fillStyle=fc;ctx.fill();
+
+  // eye
+  ctx.beginPath();ctx.arc(33,13,1.5,0,Math.PI*2);ctx.fillStyle='#222';ctx.fill();
+  ctx.beginPath();ctx.arc(33.5,12.5,0.5,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,0.7)';ctx.fill();
+
+  // nose
+  ctx.beginPath();ctx.arc(36,16,1,0,Math.PI*2);ctx.fillStyle='#a06858';ctx.fill();
+
+  // horns
+  if(gender==='male'){
+    ctx.strokeStyle=hc;ctx.lineWidth=2.5;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(27,10);ctx.bezierCurveTo(24,4,20,6,22,10);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(33,10);ctx.bezierCurveTo(36,4,40,7,38,11);ctx.stroke();
+  }
+
+  // pregnant
+  if(isPregnant){
+    ctx.beginPath();ctx.ellipse(12,22,6,5,0,0,Math.PI*2);
+    ctx.fillStyle='rgba(255,200,200,0.3)';ctx.fill();
+    ctx.strokeStyle='rgba(240,150,150,0.6)';ctx.lineWidth=1;ctx.stroke();
+  }
+}
+
+function getSheepPos(code){
+  if(!sheepPos[code]){
+    sheepPos[code]={
+      cx: 0.2 + Math.random() * 0.6,
+      cy: 0.35 + Math.random() * 0.15,
+      vx: (Math.random()-0.5)*0.018,
+      vy: (Math.random()-0.5)*0.004,
+    };
+  }
+  return sheepPos[code];
+}
+
+// ── 心情系统 ──────────────────────────────
+const MOOD_ROLL = () => {
+  const r = Math.random();
+  let cumulative = 0;
+  const moods = ['happy','thirsty','hungry','tired'];
+  const weights = [0.60, 0.25, 0.10, 0.05];
+  for(let i=0; i<moods.length; i++){
+    cumulative += weights[i];
+    if(r < cumulative) return moods[i];
+  }
+  return 'happy';
+};
+
+function isNearWaterTrough(cx, cy){
+  if(!WATER_TROUGHS.length) return false;
+  for(const wt of WATER_TROUGHS){
+    const dx = (cx - wt.pos_x) * wt.effRW * 2;
+    const dy = (cy - wt.pos_y) * wt.effRH * 2;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    if(dist < 120) return true; // 120px 半径
+  }
+  return false;
+}
+
+function updateSheepMoods(){
+  if(!G.sheep || !G.sheep.length || RW <= 0) return;
+  const toUpdate = {}; // code -> mood
+
+  G.sheep.forEach(s=>{
+    const p = sheepPos[s.code];
+    if(!p) return;
+    let newMood;
+    if(isNearWaterTrough(p.cx, p.cy)){
+      newMood = 'happy';
+    } else {
+      newMood = MOOD_ROLL();
+    }
+    s.mood = newMood;
+    toUpdate[s.code] = newMood;
+
+    // 更新 DOM 心情图标
+    const el = document.getElementById('sr_'+s.code.replace(/-/g,'_'));
+    if(el){
+      const icon = el.querySelector('.mood-icon');
+      if(icon) icon.textContent = MOOD_ICONS[newMood] || '❤️';
+    }
+  });
+
+  // 异步持久化到后端
+  if(Object.keys(toUpdate).length && G.player){
+    api('POST','/mood/update',{player_name:G.player, moods:toUpdate}).catch(()=>{});
+  }
+}
+
+// 启动心情轮询（每20秒）
+let _moodInterval = null;
+function startMoodLoop(){
+  if(_moodInterval) clearInterval(_moodInterval);
+  _moodInterval = setInterval(updateSheepMoods, 20000);
+}
+
+let _growthInterval = null;
+function startGrowthLoop(){
+  if(_growthInterval) clearInterval(_growthInterval);
+  _growthInterval = setInterval(updateGrowthBars, 1000);
+}
+
+function updateGrowthBars(){
+  if(!G.sheep) return;
+  G.sheep.forEach(s => {
+    if(s.age !== 'lamb') return;
+    const id = 'gbw_' + s.code.replace(/-/g, '_');
+    const wrap = document.getElementById(id);
+    if(!wrap) return;
+    const fill = wrap.querySelector('.growth-bar-fill');
+    if(!fill) return;
+    // 减少 1 秒
+    s.growth_remaining = Math.max(0, (s.growth_remaining || 0) - 1);
+    s.growth_progress = Math.min(100, (s.growth_progress || 0) + (100 / 60)); // 假设 60 秒
+    fill.style.width = Math.min(100, s.growth_progress) + '%';
+    if(s.growth_progress < 30) {
+      wrap.classList.add('urgent');
+    } else {
+      wrap.classList.remove('urgent');
+    }
+    // 成长完成 - 调用 syncData 从服务器获取最新状态
+    if(s.growth_remaining <= 0 && s.growth_progress >= 100) {
+      syncData();
+    }
+  });
+}
+
+function renderSheepOnRanch(){
+  document.querySelectorAll('.sheep-on-ranch').forEach(e=>e.remove());
+  const top=document.getElementById('cyl-top');
+  if(RW <= 0 || !G.sheep || !G.sheep.length) return;
+  const effRW=RW,effRH=RH;
+
+  const frag=document.createDocumentFragment();
+  G.sheep.forEach(s=>{
+    const p = getSheepPos(s.code);
+    const rawX = p.cx * effRW * 2;
+    const rawY = p.cy * effRH * 2;
+    const px = (isNaN(rawX) || rawX == null) ? effRW : Math.max(effRW * 0.06, Math.min(effRW * 1.94, rawX));
+    const py = (isNaN(rawY) || rawY == null) ? effRH * 0.5 : Math.max(effRH * 0.16, Math.min(effRH * 1.84, rawY));
+
+    const el=document.createElement('div');
+    el.className='sheep-on-ranch';
+    el.id='sr_'+s.code.replace(/-/g,'_');
+    el.style.position='absolute';
+    el.style.left=px+'px';
+    el.style.top=py+'px';
+    el.style.transform='translate(-50%,-50%)';
+    el.style.transition='none';
+
+    const dot=document.createElement('div');
+    dot.className='sheep-grade-dot';
+    dot.style.background=GRADE_COLOR[s.grade]||'#888';
+
+    const rawIdx=s.sprite_idx;
+    const spriteIdx=(rawIdx!=null&&!isNaN(rawIdx))
+      ?Math.max(0,Math.min(Number(rawIdx),SPRITE_TOTAL-1))
+      :(s.breed==='black'?6:4);
+    const spriteDiv=makeSheepSprite(spriteIdx);
+
+    const label=document.createElement('div');
+    label.className='sheep-label';
+    label.textContent=s.name||'羊';
+
+    const moodIcon=document.createElement('div');
+    moodIcon.className='mood-icon';
+    moodIcon.textContent=MOOD_ICONS[s.mood]||'❤️';
+    moodIcon.dataset.code=s.code;
+
+    // 成长进度条（羔羊）
+    let growthBar = null;
+    if(s.age === 'lamb' && s.growth_progress != null) {
+      const wrap = document.createElement('div');
+      wrap.className = 'growth-bar-wrap';
+      wrap.id = 'gbw_' + s.code.replace(/-/g, '_');
+      const fill = document.createElement('div');
+      fill.className = 'growth-bar-fill';
+      fill.style.width = s.growth_progress + '%';
+      if(s.growth_progress < 30) wrap.classList.add('urgent');
+      wrap.appendChild(fill);
+      el.appendChild(wrap);
+      growthBar = {wrap, fill};
+    }
+
+    el.appendChild(dot);
+    el.appendChild(spriteDiv);
+    el.appendChild(moodIcon);
+    el.appendChild(label);
+    el.addEventListener('click',()=>openSheepInfo(s));
+    frag.appendChild(el);
+  });
+  top.appendChild(frag);
+
+  renderDecorations(top,effRW,effRH);
+}
+
+function renderDecorations(top, effRW, effRH){
+  document.querySelectorAll('.water-trough').forEach(e=>e.remove());
+  WATER_TROUGHS.length = 0;
+  (G.decorations||[]).filter(d=>d.type==='water_trough').forEach(d=>{
+    const el=document.createElement('div');
+    el.className='water-trough';
+    const px = d.pos_x * effRW * 2;
+    const py = d.pos_y * effRH * 2;
+    el.style.left=px+'px';
+    el.style.top=py+'px';
+    el.textContent='🚿';
+    top.appendChild(el);
+    WATER_TROUGHS.push({el, pos_x:d.pos_x, pos_y:d.pos_y, effRW, effRH});
+  });
+}
+
+function moveSheep(){
+  if(RW <= 0) return;
+  const effRW=RW,effRH=RH;
+  G.sheep.forEach((s)=>{
+    if(s.is_pregnant) return;
+    const p=sheepPos[s.code];
+    if(!p) return;
+    p.cx+=p.vx; p.cy+=p.vy;
+    // 矩形边界：羊不能跑出草坪
+    const nx = p.cx - 0.5;
+    const ny = p.cy - 0.35;
+    const marginX = 0.44;
+    const marginY = 0.17;
+    if(Math.abs(nx) > marginX || Math.abs(ny) > marginY){
+      p.vx *= -1; p.vy *= -1;
+      p.cx = Math.max(0.06, Math.min(0.94, p.cx));
+      p.cy = Math.max(0.18, Math.min(0.52, p.cy));
+    }
+    if(Math.random()<0.007){p.vx=(Math.random()-0.5)*0.018;p.vy=(Math.random()-0.5)*0.004;}
+    const el=document.getElementById('sr_'+s.code.replace(/-/g,'_'));
+    if(el){
+      const rawX = p.cx * effRW * 2;
+      const rawY = p.cy * effRH * 2;
+      const px = (isNaN(rawX) || rawX == null) ? effRW : Math.max(effRW * 0.06, Math.min(effRW * 1.94, rawX));
+      const py = (isNaN(rawY) || rawY == null) ? effRH * 0.5 : Math.max(effRH * 0.16, Math.min(effRH * 1.84, rawY));
+      // 使用 left/top 定位，但通过 transform3d 偏移中心点（GPU 加速，避免布局重排）
+      el.style.left=px+'px';
+      el.style.top=py+'px';
+      el.style.transform='translate3d(-50%,-50%,0)';
+    }
+  });
+}
+
+// ── SHOP ──────────────────────────────────
+function refreshShopStock(){
+  const grades=['A1','A2','B1','B2','C1'],weights=[0.05,0.10,0.25,0.40,0.20];
+  function rg(){let r=Math.random(),c=0;for(let i=0;i<grades.length;i++){c+=weights[i];if(r<c)return grades[i];}return 'B2';}
+  const pool=[{breed:'white',gender:'male'},{breed:'white',gender:'female'},{breed:'white',gender:'female'},{breed:'black',gender:'male'},{breed:'black',gender:'female'}];
+  G.shopStock=Array.from({length:4},()=>{
+    const c=pool[Math.floor(Math.random()*pool.length)];
+    const grade=rg();
+    return{...c,grade,price:Math.round(BREEDS[c.breed].basePrice*GRADE_MULT[grade])};
+  });
+}
+
+function openShop(){
+  closeMenu();
+  const body=document.getElementById('shop-body');
+  let html=`<div class="dimtext">每次进入随机刷新羊只供应</div>`;
+  if(!G.shopStock.length){html+=`<div class="empty">今日售罄<br>关闭重新打开可刷新</div>`;}
+  else{
+    G.shopStock.forEach((item,i)=>{
+      const b=BREEDS[item.breed];
+      const can=G.coins>=item.price&&G.sheep.length<MAX_SHEEP;
+      html+=`<div class="card" style="${!can?'opacity:0.45':''}" onclick="buyItem(${i})">
+        <div class="card-icon">${b.icon}</div>
+        <div class="card-info">
+          <div class="card-name">${b.name} ${item.gender==='male'?'♂ 公':'♀ 母'}</div>
+          <div class="card-desc">遗传等级 <span style="color:${GRADE_COLOR[item.grade]}">${item.grade}</span></div>
+        </div>
+        <div class="card-right"><div class="card-price">🪙 ${item.price}</div></div>
+      </div>`;
+    });
+  }
+  // 装饰分隔线
+  html+=`<div style="margin:14px 0 8px;border-top:1px solid rgba(255,255,255,0.07)"></div>`;
+  html+=`<div class="dimtext">🏠 牧场设施</div>`;
+  const wtPrice=DECOR_PRICES.water_trough;
+  const canWt=G.coins>=wtPrice;
+  html+=`<div class="card" style="${!canWt?'opacity:0.45':''}" onclick="buyWaterTrough()">
+    <div class="card-icon">🚿</div>
+    <div class="card-info">
+      <div class="card-name">饮水槽</div>
+      <div class="card-desc">150px 范围内羊心情更好</div>
+    </div>
+    <div class="card-right"><div class="card-price">🪙 ${wtPrice}</div></div>
+  </div>`;
+  body.innerHTML=html;openPanel('p-shop');
+}
+
+async function buyItem(i){
+  const item=G.shopStock[i]; if(!item) return;
+  if(G.coins<item.price){toast('金币不足！');return;}
+  if(G.sheep.length>=MAX_SHEEP){toast('牧场已满！');return;}
+  try{
+    const res=await api('POST','/buy',{player_name:G.player,breed:item.breed,gender:item.gender});
+    G.shopStock.splice(i,1);await syncData();openShop();
+    toast('🐑 '+res.message);confetti();
+  }catch(e){toast('购买失败：'+e.message);}
+}
+
+async function buyWaterTrough(){
+  const price=DECOR_PRICES.water_trough;
+  if(G.coins<price){toast('金币不足！');return;}
+  // 随机放置位置（牧场范围内）
+  const posX=0.15+Math.random()*0.7;
+  const posY=0.2+Math.random()*0.5;
+  try{
+    const res=await api('POST','/decorations/buy',{player_name:G.player,decor_type:'water_trough',pos_x:posX,pos_y:posY});
+    G.coins=res.coins_left;
+    await loadDecorations();
+    updateHUD();
+    const top=document.getElementById('cyl-top');
+    const effRW=RW>0?RW:(Math.min(window.innerWidth*0.9,window.innerHeight*1.3)/2);
+    const effRH=effRW*0.52;
+    renderDecorations(top,effRW,effRH);
+    openShop();
+    toast('🚿 饮水槽放置成功！');confetti();
+  }catch(e){toast('购买失败：'+e.message);}
+}
+
+// ── BREED ─────────────────────────────────
+function openBreed(){
+  closeMenu();renderBreedPanel();openPanel('p-breed');
+}
+
+function renderBreedPanel(){
+  const body=document.getElementById('breed-body');
+  const ms=G.breedSlot.male,fs=G.breedSlot.female;
+  let html=`<div class="dimtext">放入公羊和母羊，等待 ${BREED_DEMO_SECS} 秒后领取小羊</div><div class="breed-grid">`;
+
+  html+=ms?`<div class="breed-slot filled">
+    <div style="font-size:2rem">${BREEDS[ms.breed]?.icon||'🐑'}</div>
+    <div style="font-size:12px;color:#88aaff">♂ ${ms.name}</div>
+    <div style="font-size:11px;color:${GRADE_COLOR[ms.grade]}">${ms.grade}</div>
+    <button class="btn btn-red" style="padding:3px 10px;font-size:10px;margin-top:6px" onclick="clearSlot('male')">移出</button>
+  </div>`
+  :`<div class="breed-slot" onclick="pickForBreed('male')">
+    <div style="font-size:2rem;opacity:0.25">♂</div>
+    <div style="font-size:11px;color:var(--text-dim)">点击放入公羊</div>
+  </div>`;
+
+  html+=fs?`<div class="breed-slot filled">
+    <div style="font-size:2rem">${BREEDS[fs.breed]?.icon||'🐑'}</div>
+    <div style="font-size:12px;color:#e090b0">${fs.is_pregnant?'🤰 孕中':'♀ '+fs.name}</div>
+    <div style="font-size:11px;color:${GRADE_COLOR[fs.grade]}">${fs.grade}</div>
+    ${!fs.is_pregnant?`<button class="btn btn-red" style="padding:3px 10px;font-size:10px;margin-top:6px" onclick="clearSlot('female')">移出</button>`:''}
+  </div>`
+  :`<div class="breed-slot" onclick="pickForBreed('female')">
+    <div style="font-size:2rem;opacity:0.25">♀</div>
+    <div style="font-size:11px;color:var(--text-dim)">点击放入母羊</div>
+  </div>`;
+
+  html+='</div>';
+
+  if(G.breedFinishAt){
+    const now=Date.now(),finish=new Date(G.breedFinishAt).getTime();
+    const total=BREED_DEMO_SECS*1000;
+    const pct=Math.min(100,((now-(finish-total))/total)*100);
+    const rem=Math.max(0,Math.ceil((finish-now)/1000));
+    html+=`<div style="font-size:12px;color:var(--text-dim);margin-bottom:4px">🤰 孕期进度（剩余 ${rem}s）</div>
+    <div class="prog-wrap"><div class="prog-fill" style="width:${pct}%"></div></div>`;
+    if(pct>=100){
+      html+=`<button class="btn btn-gold btn-full" style="margin-top:10px" onclick="collectLamb()">🐑 领取小羔羊！</button>`;
+      document.getElementById('breed-dot').classList.add('show');
+    }
+  }else if(ms&&fs&&!fs.is_pregnant){
+    html+=`<button class="btn btn-gold btn-full" style="margin-top:8px" onclick="doBreed()">💕 开始繁殖</button>`;
+  }
+
+  const lambs=G.sheep.filter(s=>s.age==='lamb');
+  if(lambs.length){
+    html+=`<div style="margin-top:14px;border-top:1px solid rgba(255,255,255,0.07);padding-top:12px"><div style="font-size:12px;color:var(--gold-light);margin-bottom:8px">🌱 羔羊成长中</div>`;
+    lambs.forEach(l=>{html+=`<div style="font-size:11px;color:var(--text-dim)">${l.name}</div><div class="prog-wrap" style="height:6px"><div class="prog-fill" style="width:55%;background:linear-gradient(90deg,#60a020,#a0d030)"></div></div>`;});
+    html+='</div>';
+  }
+  body.innerHTML=html;
+
+  if(G.breedFinishAt&&!G._breedCountdown){
+    G._breedCountdown=setInterval(()=>{
+      if(document.getElementById('p-breed').classList.contains('open')) renderBreedPanel();
+      else{clearInterval(G._breedCountdown);G._breedCountdown=null;}
+    },1000);
+  }
+}
+
+function pickForBreed(gender){
+  const avail=G.sheep.filter(s=>s.gender===gender&&s.age==='adult'&&!s.is_pregnant);
+  if(!avail.length){toast(`没有可用的${gender==='male'?'公':'母'}羊！`);return;}
+  document.getElementById('sel-title').textContent=`选择${gender==='male'?'公':'母'}羊`;
+  let html='';
+  avail.forEach(s=>{
+    const b=BREEDS[s.breed]||BREEDS.white;
+    html+=`<div class="sel-item" onclick="setSlot('${gender}','${s.code}')">
+      <span style="font-size:22px">${b.icon}</span>
+      <div>
+        <div>${s.name} · <span style="color:${GRADE_COLOR[s.grade]}">${s.grade}</span></div>
+        <div style="font-size:9px;font-family:monospace;color:#7aba50">${s.code}</div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('sel-body').innerHTML=html;
+  openPanel('p-sel');
+}
+
+function setSlot(gender,code){
+  G.breedSlot[gender]=G.sheep.find(s=>s.code===code);
+  closePanel('p-sel');renderBreedPanel();
+}
+function clearSlot(gender){
+  if(G.breedFinishAt){toast('繁殖进行中！');return;}
+  G.breedSlot[gender]=null;renderBreedPanel();
+}
+
+async function doBreed(){
+  const m=G.breedSlot.male,f=G.breedSlot.female;
+  if(!m||!f){toast('需要一公一母！');return;}
+  try{
+    const res=await api('POST','/breed',{player_name:G.player,father_code:m.code,mother_code:f.code});
+    G.breedFinishAt=res.finish_at;await syncData();
+    renderBreedPanel();renderSheepOnRanch();
+    toast('繁殖开始！'+BREED_DEMO_SECS+' 秒后可领取 🐑');
+  }catch(e){toast('繁殖失败：'+e.message);}
+}
+
+async function collectLamb(){
+  try{
+    const res=await api('POST',`/breed/collect/${G.player}`);
+    if(res.ok){
+      G.breedFinishAt=null;G.breedSlot={male:null,female:null};
+      document.getElementById('breed-dot').classList.remove('show');
+      clearInterval(G._breedCountdown);G._breedCountdown=null;
+      // 给新羊存精灵编号到本地
+      const idx = randomSpriteIdx();
+      G.sheep.forEach(s => {
+        if (s.code === res.lamb_code) s.sprite_idx = idx;
+      });
+      if (!G.spriteMap) G.spriteMap = {};
+      G.spriteMap[res.lamb_code] = idx;
+      await syncData();renderBreedPanel();
+      toast('🐑 '+res.message);confetti();
+    }else{toast(res.message);}
+  }catch(e){toast('领取失败：'+e.message);}
+}
+
+function checkBreedDone(){
+  if(!G.breedFinishAt) return;
+  if(Date.now()>=new Date(G.breedFinishAt).getTime())
+    document.getElementById('breed-dot').classList.add('show');
+}
+
+// ── MARKET ───────────────────────────────
+// ── 全局交易市场 ───────────────────────────
+async function openGlobalMarket(){
+  closeMenu();
+  const body=document.getElementById('market-body');
+  body.innerHTML=`<div class="dimtext">加载中...</div>`;openPanel('p-market');
+  try{
+    const listings=await api('GET','/market');
+    if(!listings.length){
+      body.innerHTML=`<div class="empty">当前没有挂牌的羊<br>你是第一个卖家！去挂牌吧</div>`;
+      return;
+    }
+    let html=`<div class="dimtext">共有 ${listings.length} 条挂牌 · 交易税 8%</div>`;
+    listings.forEach(l=>{
+      const b=BREEDS[l.breed]||BREEDS.white;
+      const canBuy=G.coins>=l.price&&G.sheep.length<MAX_SHEEP&&l.seller_name!==G.player;
+      html+=`<div class="card" style="${!canBuy?'opacity:0.4':''}">
+        <div class="card-icon">${b.icon}</div>
+        <div class="card-info">
+          <div class="card-name">${l.name}</div>
+          <div class="card-code">${l.code}</div>
+          <div class="card-desc">
+            <span style="color:${GRADE_COLOR[l.grade]}">${l.grade}</span>
+            · ${l.gender==='male'?'♂ 公':'♀ 母'}
+            · <span style="color:#88aaff">@${l.seller_name}</span>
+          </div>
+        </div>
+        <div class="card-right">
+          <div class="card-price">🪙 ${l.price}</div>
+          ${l.seller_name!==G.player?`<button class="btn btn-gold" style="padding:5px 14px;font-size:11px;margin-top:5px;display:block" onclick="buyListing(${l.id})">购买</button>`:''}
+        </div>
+      </div>`;
+    });
+    body.innerHTML=html;
+  }catch(e){body.innerHTML=`<div class="empty">加载失败：${e.message}</div>`;}
+}
+
+async function buyListing(listingId){
+  if(G.sheep.length>=MAX_SHEEP){toast('牧场已满！');return;}
+  try{
+    const res=await api('POST','/market/buy',{listing_id:listingId});
+    await syncData();openGlobalMarket();
+    toast('🏪 '+res.message);confetti();
+  }catch(e){toast('购买失败：'+e.message);}
+}
+
+// ── 我的挂牌 ──────────────────────────────
+async function openMyListings(){
+  closeMenu();
+  const body=document.getElementById('mylist-body');
+  body.innerHTML=`<div class="dimtext">加载中...</div>`;openPanel('p-mylist');
+  try{
+    const listings=await api('GET','/market/my');
+    if(!listings.length){
+      body.innerHTML=`<div class="empty">还没有挂牌的羊<br>去市场看看，或者挂牌出售自己的羊</div>
+        <button class="btn btn-gold btn-full" style="margin-top:12px" onclick="closeAllPanels();setTimeout(openListSheep,200)">📋 挂牌出售</button>`;
+      return;
+    }
+    let totalValue=0;
+    let html='';
+    listings.forEach(l=>{
+      const b=BREEDS[l.breed]||BREEDS.white;
+      totalValue+=l.price;
+      html+=`<div class="card">
+        <div class="card-icon">${b.icon}</div>
+        <div class="card-info">
+          <div class="card-name">${l.name}</div>
+          <div class="card-code">${l.code}</div>
+          <div class="card-desc"><span style="color:${GRADE_COLOR[l.grade]}">${l.grade}</span> · ${l.gender==='male'?'♂':'♀'}</div>
+        </div>
+        <div class="card-right">
+          <div class="card-price">🪙 ${l.price}</div>
+          <button class="btn btn-red" style="padding:4px 12px;font-size:10px;margin-top:5px;display:block" onclick="cancelListing(${l.id})">取消</button>
+        </div>
+      </div>`;
+    });
+    body.innerHTML=`<div class="dimtext">总估值 🪙 ${totalValue}</div>${html}
+      <button class="btn btn-gold btn-full" style="margin-top:12px" onclick="closeAllPanels();setTimeout(openListSheep,200)">+ 添加挂牌</button>`;
+  }catch(e){body.innerHTML=`<div class="empty">加载失败：${e.message}</div>`;}
+}
+
+async function cancelListing(listingId){
+  try{
+    await api('POST','/market/cancel',{listing_id:listingId});
+    await syncData();openMyListings();
+    toast('已取消挂牌');
+  }catch(e){toast('取消失败：'+e.message);}
+}
+
+// 选择要挂牌的羊
+function openListSheep(){
+  const sellable=G.sheep.filter(s=>s.age==='adult'&&!s.is_pregnant);
+  const body=document.getElementById('list-sheep-body');
+  if(!sellable.length){body.innerHTML=`<div class="empty">没有可挂牌的羊<br>成年且未怀孕的羊才能挂牌</div>`;openPanel('p-list-sheep');return;}
+  let html='';
+  sellable.forEach(s=>{
+    const b=BREEDS[s.breed]||BREEDS.white;
+    html+=`<div class="sel-item" onclick="promptListPrice('${s.code}')">
+      <span style="font-size:22px">${b.icon}</span>
+      <div>
+        <div>${s.name} · <span style="color:${GRADE_COLOR[s.grade]}">${s.grade}</span></div>
+        <div style="font-size:9px;font-family:monospace;color:#7aba50">${s.code}</div>
+      </div>
+    </div>`;
+  });
+  body.innerHTML=html;openPanel('p-list-sheep');
+}
+
+async function promptListPrice(code){
+  const price=prompt('请输入挂牌价格（金币）：');
+  if(!price||isNaN(price)||Number(price)<1){toast('价格无效');return;}
+  try{
+    await api('POST','/market/list',{sheep_code:code,price:Number(price)});
+    await syncData();openMyListings();
+    toast('挂牌成功！');
+  }catch(e){toast('挂牌失败：'+e.message);}
+}
+
+// ── 种公市场 ──────────────────────────────
+async function openStudMarket(){
+  closeMenu();
+  const body=document.getElementById('stud-body');
+  body.innerHTML=`<div class="dimtext">加载中...</div>`;openPanel('p-stud');
+  try{
+    const studs=await api('GET','/stud');
+    const myRams=G.sheep.filter(s=>s.gender==='male'&&s.age==='adult');
+    const myStuds=studs.filter(s=>s.owner_name===G.player);
+
+    let html='';
+    // 我注册的种公
+    if(myStuds.length){
+      html+=`<div style="font-size:12px;color:var(--gold-light);margin-bottom:8px">我的种公</div>`;
+      myStuds.forEach(s=>{
+        html+=`<div class="card">
+          <div class="card-info">
+            <div class="card-name" style="color:#90cc40">${s.code}</div>
+            <div class="card-desc">配种费 <span style="color:var(--gold-light)">🪙 ${s.fee}</span>/次</div>
+          </div>
+          <button class="btn btn-red" style="padding:4px 10px;font-size:10px" onclick="unregisterStud(${s.id})">取消服务</button>
+        </div>`;
+      });
+    }
+
+    // 可用的种公
+    html+=`<div style="font-size:12px;color:var(--gold-light);margin:10px 0 8px">可用的种公 ${studs.filter(s=>s.owner_name!==G.player).length} 匹</div>`;
+    const available=studs.filter(s=>s.owner_name!==G.player);
+    if(!available.length){html+=`<div class="empty">暂时没有种公服务</div>`;}
+    else{
+      available.forEach(s=>{
+        html+=`<div class="card" style="cursor:pointer" onclick="useStud(${s.id})">
+          <div class="card-info">
+            <div class="card-name">${s.code}</div>
+            <div class="card-desc">
+              <span style="color:${GRADE_COLOR[s.grade]}">${s.grade}</span>
+              · <span style="color:#88aaff">@${s.owner_name}</span>
+            </div>
+          </div>
+          <div class="card-right">
+            <div class="card-price">🪙 ${s.fee}</div>
+            <button class="btn btn-gold" style="padding:4px 12px;font-size:10px;margin-top:5px;display:block" onclick="event.stopPropagation();useStud(${s.id})">配种</button>
+          </div>
+        </div>`;
+      });
+    }
+
+    // 注册新种公
+    html+=`<div style="margin-top:14px;border-top:1px solid rgba(255,255,255,0.07);padding-top:10px">
+      <div style="font-size:12px;color:var(--gold-light);margin-bottom:8px">注册新种公</div>`;
+    if(!myRams.length){html+=`<div class="empty">没有可注册的成年公羊</div>`;}
+    else{
+      myRams.forEach(s=>{
+        html+=`<div class="sel-item" onclick="promptStudFee('${s.code}')">
+          <span style="font-size:20px">🐏</span><div>${s.code}</div>
+        </div>`;
+      });
+    }
+    html+='</div>';
+    body.innerHTML=html;
+  }catch(e){body.innerHTML=`<div class="empty">加载失败：${e.message}</div>`;}
+}
+
+async function useStud(studId){
+  // 选择母羊
+  const mothers=G.sheep.filter(s=>s.gender==='female'&&s.age==='adult'&&!s.is_pregnant);
+  if(!mothers.length){toast('没有可配种的母羊');return;}
+  const body=document.getElementById('sel-body');
+  let html='';
+  mothers.forEach(m=>{
+    const b=BREEDS[m.breed]||BREEDS.white;
+    html+=`<div class="sel-item" onclick="doUseStud(${studId},'${m.code}')">
+      <span style="font-size:22px">${b.icon}</span>
+      <div><div>${m.name}</div><div style="font-size:9px;font-family:monospace;color:#7aba50">${m.code}</div></div>
+    </div>`;
+  });
+  document.getElementById('sel-title').textContent='选择配种母羊';
+  body.innerHTML=html;openPanel('p-sel');
+}
+
+async function doUseStud(studId,motherCode){
+  closePanel('p-sel');
+  try{
+    const res=await api('POST','/stud/breed',{stud_listing_id:studId,mother_code:motherCode});
+    await syncData();
+    toast('🐴 '+res.message);confetti();
+  }catch(e){toast('配种失败：'+e.message);}
+}
+
+async function unregisterStud(studId){
+  try{
+    await api('POST',`/stud/unregister?stud_id=${studId}`,null);
+    openStudMarket();
+    toast('已取消种公服务');
+  }catch(e){toast('取消失败：'+e.message);}
+}
+
+async function promptStudFee(code){
+  const fee=prompt('设置配种费（金币/次）：');
+  if(!fee||isNaN(fee)||Number(fee)<1){toast('费用无效');return;}
+  try{
+    await api('POST','/stud/register',{sheep_code:code,fee:Number(fee)});
+    await syncData();openStudMarket();
+    toast('种公服务注册成功！');
+  }catch(e){toast('注册失败：'+e.message);}
+}
+
+// ── 排行榜 ─────────────────────────────────
+async function openLeaderboard(){
+  closeMenu();
+  const body=document.getElementById('rank-body');
+  body.innerHTML=`<div class="dimtext">加载中...</div>`;openPanel('p-rank');
+  try{
+    const ranks=await api('GET','/leaderboard');
+    let html='<div style="font-size:12px;color:var(--text-dim);margin-bottom:12px">按羊只数量排名</div>';
+    if(!ranks.length){html+=`<div class="empty">暂无数据</div>`;}
+    else{
+      ranks.forEach(r=>{
+        const isTop3=r.rank<=3;
+        const isMine=r.name===G.player;
+        const numClass=r.rank===1?'gold':r.rank===2?'silver':r.rank===3?'bronze':'';
+        html+=`<div class="rank-row ${isTop3?'top3':''} ${isMine?'mine':''}">
+          <div class="rank-num ${numClass}">${r.rank<=3?'🥇🥈🥉'.charAt(r.rank-1):r.rank}</div>
+          <div class="rank-name">${r.name}${isMine?'（我）':''}</div>
+          <div class="rank-sheep">🐑 ${r.sheep_count}</div>
+          <div class="rank-coins">🪙 ${r.coins}</div>
+        </div>`;
+      });
+    }
+    body.innerHTML=html;
+  }catch(e){body.innerHTML=`<div class="dimtext">加载失败</div>`;}
+}
+
+// ── 系统收购（保留在商店） ─────────────────
+function estPrice(s){return Math.round((BREEDS[s.breed]||BREEDS.white).sellBase*(GRADE_MULT[s.grade]||1));}
+
+async function doSell(code){
+  // 优先上架市场
+  const price=prompt('上架市场还是卖给系统？\n\n直接点确定以上市场价格挂牌\n输入数字后点确定以该价格挂牌\n输入 "sell" 卖给系统（按市价80%）');
+  if(price===null)return;
+  if(price.toLowerCase()==='sell'){
+    try{
+      const res=await api('POST','/sell',{player_name:G.player,sheep_code:code});
+      delete sheepPos[code];await syncData();
+      toast('💰 '+res.message);confetti();
+    }catch(e){toast('出售失败：'+e.message);}
+  }else{
+    const p=Number(price);
+    if(isNaN(p)||p<1){toast('价格无效');return;}
+    try{
+      await api('POST','/market/list',{sheep_code:code,price:p});
+      await syncData();openMyListings();
+      toast('挂牌成功！');
+    }catch(e){toast('挂牌失败：'+e.message);}
+  }
+}
+
+// ── RANCH ────────────────────────────────
+function openRanch(){
+  closeMenu();
+  const body=document.getElementById('ranch-body');
+  const pct=(G.sheep.length/MAX_SHEEP)*100;
+  let html=`
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+    <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);padding:14px;text-align:center">
+      <div style="font-size:1.6rem">🐑</div>
+      <div style="font-size:1.5rem;font-family:'Noto Serif SC',serif;color:var(--gold-light)">${G.sheep.length}</div>
+      <div style="font-size:10px;color:var(--text-dim)">羊只 / ${MAX_SHEEP}</div>
+    </div>
+    <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);padding:14px;text-align:center">
+      <div style="font-size:1.6rem">🪙</div>
+      <div style="font-size:1.5rem;font-family:'Noto Serif SC',serif;color:var(--gold-light)">${G.coins}</div>
+      <div style="font-size:10px;color:var(--text-dim)">金币</div>
+    </div>
+  </div>
+  <div style="font-size:11px;color:var(--text-dim);margin-bottom:4px">牧场容量</div>
+  <div class="prog-wrap"><div class="prog-fill" style="width:${pct}%"></div></div>`;
+
+  if(!G.sheep.length){html+=`<div class="empty">牧场空空如也<br>去商店购买第一只羊！</div>`;}
+  else{
+    html+='<div style="margin-top:14px">';
+    G.sheep.forEach(s=>{
+      const b=BREEDS[s.breed]||BREEDS.white;
+      const sc=s.is_pregnant?'#f0a0a0':(s.age==='lamb'?'#90c040':'#70a850');
+      const st=s.is_pregnant?'🤰孕中':(s.age==='lamb'?'🌱羔羊':'✅成年');
+      html+=`<div class="irow" style="cursor:pointer" onclick="closeAllPanels();setTimeout(()=>openSheepInfo(G.sheep.find(x=>x.code==='${s.code}')),80)">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:1.2rem">${b.icon}</span>
+          <div><div style="font-size:13px">${s.name}</div><div style="font-size:9px;font-family:monospace;color:#7aba50">${s.code}</div></div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:12px;color:${GRADE_COLOR[s.grade]}">${s.grade}</div>
+          <div style="font-size:10px;color:${sc}">${st}</div>
+        </div>
+      </div>`;
+    });
+    html+='</div>';
+  }
+  body.innerHTML=html;openPanel('p-ranch');
+}
+
+// ── SHEEP INFO ───────────────────────────
+function openSheepInfo(s){
+  if(!s) return;
+  // 先用本地缓存数据快速渲染，再拉完整详情
+  const b=BREEDS[s.breed]||BREEDS.white;
+  document.getElementById('sheep-panel-title').textContent=b.icon+' '+s.name;
+  renderSheepDetail(s);
+  // 异步拉完整信息
+  api('GET',`/sheep/detail/${s.code}`).then(d=>renderSheepDetail(d)).catch(()=>{});
+}
+
+function renderSheepDetail(s){
+  if(!s) return;
+  const b=BREEDS[s.breed]||BREEDS.white;
+  const isLamb=s.age==='lamb';
+  const isPregnant=s.is_pregnant;
+  const status=isPregnant?'🤰 孕中':(isLamb?'🌱 羔羊':'✅ 成年');
+  const inbreeding=s.inbreeding||0;
+  const inbreedingColor=inbreeding>12.5?'#e04040':inbreeding>0?'#e0a030':'#60aa60';
+  const inbreedingLabel=inbreeding>0?`${inbreeding}%`:'无';
+
+  // 出生时间
+  const bornAt=s.born_at?new Date(s.born_at):null;
+  const ageStr=bornAt?formatAge(bornAt):'—';
+
+  let html='';
+
+  // 基本信息
+  html+=`<div style="font-size:11px;color:var(--gold-light);margin-bottom:8px;letter-spacing:0.06em">基本信息</div>`;
+  html+=`<div class="irow"><span class="irow-label">羊码</span><span style="font-family:monospace;font-size:10px;color:#7aba50">${s.code}</span></div>`;
+  html+=`<div class="irow"><span class="irow-label">品种</span><span>${b.icon} ${b.name}</span></div>`;
+  html+=`<div class="irow"><span class="irow-label">性别</span><span>${s.gender==='male'?'♂ 公羊':'♀ 母羊'}</span></div>`;
+  html+=`<div class="irow"><span class="irow-label">等级</span><span style="color:${GRADE_COLOR[s.grade]};font-size:16px;font-weight:700">${s.grade}</span></div>`;
+  html+=`<div class="irow"><span class="irow-label">状态</span><span>${status}</span></div>`;
+  html+=`<div class="irow"><span class="irow-label">心情</span><span>${MOOD_ICONS[s.mood]||'❤️'} ${s.mood||'happy'}</span></div>`;
+  html+=`<div class="irow"><span class="irow-label">年龄</span><span>${ageStr}</span></div>`;
+  html+=`<div class="irow"><span class="irow-label">市场价</span><span style="color:var(--gold-light)">🪙 ${s.est_price||estPrice(s)}</span></div>`;
+  html+=`<div class="irow"><span class="irow-label">近亲系数</span><span style="color:${inbreedingColor}">${inbreedingLabel}</span></div>`;
+  html+=`<div class="irow"><span class="irow-label">子女数</span><span>${s.offspring_count||0} 只</span></div>`;
+
+  // 血统
+  html+=`<div style="font-size:11px;color:var(--gold-light);margin:12px 0 8px;letter-spacing:0.06em">血统</div>`;
+  if(s.father_detail){
+    const fd=s.father_detail;
+    html+=`<div class="irow">
+      <span class="irow-label">父亲</span>
+      <span>
+        <span style="font-size:10px">${BREEDS[fd.breed]?.icon||'🐑'}</span>
+        <span style="font-family:monospace;font-size:9px;color:#7aba50">${fd.code}</span>
+        <span style="color:${GRADE_COLOR[fd.grade]};font-size:11px">${fd.grade}</span>
+      </span>
+    </div>`;
+  } else if(s.father_code){
+    html+=`<div class="irow"><span class="irow-label">父亲</span><span style="font-family:monospace;font-size:9px;color:#7aba50">${s.father_code}</span> <span style="font-size:10px;color:var(--text-dim)">（已出售）</span></div>`;
+  } else {
+    html+=`<div class="irow"><span class="irow-label">父亲</span><span style="color:var(--text-dim)">—</span></div>`;
+  }
+  if(s.mother_detail){
+    const md=s.mother_detail;
+    html+=`<div class="irow">
+      <span class="irow-label">母亲</span>
+      <span>
+        <span style="font-size:10px">${BREEDS[md.breed]?.icon||'🐑'}</span>
+        <span style="font-family:monospace;font-size:9px;color:#7aba50">${md.code}</span>
+        <span style="color:${GRADE_COLOR[md.grade]};font-size:11px">${md.grade}</span>
+      </span>
+    </div>`;
+  } else if(s.mother_code){
+    html+=`<div class="irow"><span class="irow-label">母亲</span><span style="font-family:monospace;font-size:9px;color:#7aba50">${s.mother_code}</span> <span style="font-size:10px;color:var(--text-dim)">（已出售）</span></div>`;
+  } else {
+    html+=`<div class="irow"><span class="irow-label">母亲</span><span style="color:var(--text-dim)">—</span></div>`;
+  }
+
+  // 子女列表
+  if(s.offspring&&s.offspring.length){
+    html+=`<div style="font-size:11px;color:var(--gold-light);margin:12px 0 8px;letter-spacing:0.06em">子女 (${s.offspring.length})</div>`;
+    s.offspring.slice(0,5).forEach(o=>{
+      html+=`<div class="irow" style="padding:6px 0">
+        <span style="font-size:10px">${BREEDS[o.breed]?.icon||'🐑'}</span>
+        <span style="font-family:monospace;font-size:9px;color:#7aba50">${o.code}</span>
+        <span style="color:${GRADE_COLOR[o.grade]};font-size:11px;margin-left:4px">${o.grade}</span>
+        <span style="font-size:10px;color:var(--text-dim);margin-left:4px">${o.gender==='male'?'♂':'♀'}</span>
+      </div>`;
+    });
+    if(s.offspring.length>5) html+=`<div style="font-size:10px;color:var(--text-dim);text-align:center">还有 ${s.offspring.length-5} 只...</div>`;
+  }
+
+  // 种公状态
+  if(s.gender==='male'&&s.age==='adult'&&s.stud){
+    const stud=s.stud;
+    html+=`<div style="font-size:11px;color:var(--gold-light);margin:12px 0 8px;letter-spacing:0.06em">种公服务</div>`;
+    html+=`<div class="irow"><span class="irow-label">状态</span><span style="color:${stud.is_active?'#60cc60':'#888'}">${stud.is_active?'🟢 开放中':'⚪ 已关闭'}</span></div>`;
+    html+=`<div class="irow"><span class="irow-label">配种费</span><span>🪙 ${stud.fee}/次</span></div>`;
+  }
+
+  // 操作按钮
+  html+=`<div style="margin-top:16px;display:flex;flex-direction:column;gap:8px">`;
+  if(s.age==='adult'&&!isPregnant){
+    html+=`<button class="btn btn-gold btn-full" onclick="closeAllPanels();setTimeout(()=>doSell('${s.code}'),80)">🏪 出售（约 🪙${s.est_price||estPrice(s)}）</button>`;
+  }
+  if(s.gender==='male'&&s.age==='adult'&&!s.stud){
+    html+=`<button class="btn btn-full" style="border-color:rgba(100,180,100,0.6);color:#90cc40" onclick="closeAllPanels();setTimeout(()=>promptStudFee('${s.code}'),80)">🐴 注册为种公</button>`;
+  }
+  if(s.gender==='male'&&s.age==='adult'&&s.stud&&s.stud.is_active){
+    html+=`<button class="btn btn-full" style="border-color:var(--red);color:#e07060" onclick="closeAllPanels();setTimeout(()=>unregisterStud(${s.stud.id}),80)">🐴 关闭种公服务</button>`;
+  }
+  html+=`</div>`;
+
+  document.getElementById('sheep-body').innerHTML=html;
+  openPanel('p-sheep');
+}
+
+function formatAge(bornAt){
+  const now=new Date();
+  const diffMs=now-bornAt;
+  const diffDays=Math.floor(diffMs/(1000*60*60*24));
+  if(diffDays<1){
+    const diffH=Math.floor(diffMs/(1000*60*60));
+    if(diffH<1) return `${Math.floor(diffMs/(1000*60))} 分钟`;
+    return `${diffH} 小时`;
+  }
+  if(diffDays<30) return `${diffDays} 天`;
+  const diffM=Math.floor(diffDays/30);
+  if(diffM<12) return `${diffM} 个月`;
+  return `${Math.floor(diffM/12)} 年`;
+}
+
+// ── PANELS ───────────────────────────────
+function openPanel(id){closeAllPanels();document.getElementById(id).classList.add('open');document.getElementById('overlay').classList.add('show');}
+function closePanel(id){document.getElementById(id).classList.remove('open');if(!document.querySelector('.panel.open'))document.getElementById('overlay').classList.remove('show');}
+function closeAllPanels(){document.querySelectorAll('.panel.open').forEach(p=>p.classList.remove('open'));document.getElementById('overlay').classList.remove('show');}
+
+// ── TOAST & CONFETTI ─────────────────────
+let _tt;
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(_tt);_tt=setTimeout(()=>el.classList.remove('show'),3200);}
+function confetti(){
+  const colors=['#f5c842','#5DBB63','#f0a0b0','#80d0ff','#fff','#ffa040','#c8f060'];
+  for(let i=0;i<24;i++){
+    const p=document.createElement('div');p.className='cfp';
+    p.style.cssText=`left:${25+Math.random()*50}%;top:${10+Math.random()*40}%;background:${colors[Math.floor(Math.random()*colors.length)]};animation-delay:${Math.random()*0.4}s;border-radius:${Math.random()>0.5?'50%':'2px'};`;
+    document.body.appendChild(p);setTimeout(()=>p.remove(),2200);
+  }
+}
+</script>
+</body>
+</html>
